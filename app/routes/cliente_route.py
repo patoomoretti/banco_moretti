@@ -131,9 +131,9 @@ def pagar():
 @cliente_required
 def ver_transferencias():
     dni = session.get("dni")
-    transferencias = obtener_transferencias_cliente(dni)
+    datos = obtener_transferencias_cliente(dni)
 
-    return render_template("cliente/transferencias.html",transferencias=transferencias)
+    return render_template("cliente/transferencias.html", **datos)
     
     
 @cliente_bp.route("/cliente/movimientos", methods=["GET"])

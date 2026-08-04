@@ -394,32 +394,34 @@ def pagar_tarjeta(producto, monto, dni, tipo_pago):
     
 def obtener_transferencias_cliente(dni):
     transferencias_finales = []
+
     enviadas = Transferencia.query.filter_by(dni_origen=dni).all()
 
     for t in enviadas:
-        transferencia = {
+        datos_transferencia = {
             "dni_destino": t.dni_destino,
             "monto": t.monto,
             "fecha": t.fecha,
             "es_recepcion": False
         }
 
-        transferencias_finales.append(transferencia)
+        transferencias_finales.append(datos_transferencia)
 
     recibidas = Transferencia.query.filter_by(dni_destino=dni).all()
 
     for t in recibidas:
-        transferencia = {
+        datos_transferencia = {
             "dni_origen": t.dni_origen,
             "monto": t.monto,
             "fecha": t.fecha,
             "es_recepcion": True
         }
-        transferencias_finales.append(transferencia)
 
-    transferencias_finales.sort(key=lambda x: x["fecha"],reverse=True)
+        transferencias_finales.append(datos_transferencia)
 
-    return transferencias_finales
+    transferencias_finales.sort(key=lambda x: x["fecha"], reverse=True)
+
+    return {"transferencias": transferencias_finales}
 
 
 def obtener_movimientos_cliente(dni):
