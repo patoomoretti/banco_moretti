@@ -1,4 +1,5 @@
 from database import db
+from datetime import datetime
 
 class CompraTarjeta(db.Model):
     __tablename__ = "compras_tarjeta"
@@ -11,7 +12,7 @@ class CompraTarjeta(db.Model):
     importe_cuota = db.Column(db.Float, nullable=False)
     cuotas_totales = db.Column(db.Integer, nullable=False)
     cuota_actual = db.Column(db.Integer, nullable=False, default=1)
-    fecha = db.Column(db.String(50), nullable=False)
+    fecha = db.Column(db.DateTime, nullable=False, default=datetime.now)
     periodo = db.Column(db.String(10), nullable=False)
 
     cliente = db.relationship("Cliente", backref="compras")

@@ -1,4 +1,5 @@
 from database import db
+from datetime import datetime
 
 class PagoPrestamo(db.Model):
     __tablename__ = "pagos_prestamo"
@@ -7,7 +8,7 @@ class PagoPrestamo(db.Model):
     prestamo_id = db.Column(db.Integer, db.ForeignKey("prestamos.id"), nullable=False)
     cuota_nro = db.Column(db.Integer, nullable=False)
     monto = db.Column(db.Float, nullable=False)
-    fecha = db.Column(db.String(50), nullable=False)
+    fecha = db.Column(db.DateTime, nullable=False, default=datetime.now)
 
     prestamo = db.relationship("Prestamo", backref="pagos")
 
