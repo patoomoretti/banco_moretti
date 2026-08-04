@@ -140,6 +140,6 @@ def ver_transferencias():
 @cliente_required
 def movimientos_completos():
     dni = session.get("dni")
-    movimientos = obtener_movimientos_cliente(dni)
+    datos = obtener_movimientos_cliente(dni)
 
-    return render_template("cliente/movimientos.html",movimientos=movimientos)
+    return render_template("cliente/movimientos.html", **datos)

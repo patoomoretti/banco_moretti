@@ -435,8 +435,10 @@ def obtener_movimientos_cliente(dni):
             "fecha": m.fecha,
             "monto": m.monto
         }
+
         movimientos_lista.append(movimiento)
 
-    movimientos_lista.sort(key=lambda x: x["fecha"],reverse=True)
-    return movimientos_lista
+    movimientos_lista.sort(key=lambda x: x["fecha"], reverse=True)
+
+    return {"movimientos": movimientos_lista}
     
