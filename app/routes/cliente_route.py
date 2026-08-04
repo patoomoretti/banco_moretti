@@ -8,69 +8,22 @@ from utils.decorators import login_required,cliente_required
 
 cliente_bp = Blueprint("cliente", __name__)
 
-
 @cliente_bp.route("/cliente/inicio", methods=["GET"])
 @cliente_required 
 def cliente_inicio():
     dni = session.get("dni")
+    datos = dashboard_cliente(dni)
     
-    cliente = Cliente.query.filter_by(dni=dni).first() 
-    cuenta = Cuenta.query.filter_by(dni=dni).first() 
-    tarjeta_v_c = Tarjeta.query.filter_by(dni=dni, marca="visa", tipo="credito").first()
-    tarjeta_v_d = Tarjeta.query.filter_by(dni=dni, marca="visa", tipo="debito").first()
-    tarjeta_m_c = Tarjeta.query.filter_by(dni=dni, marca="master", tipo="credito").first()
-    tarjeta_m_d = Tarjeta.query.filter_by(dni=dni, marca="master", tipo="debito").first()
+    return render_template("cliente/usuario.html", **datos)
     
-    if not cliente or not cuenta:
-        return redirect("/login")
-    nombre_cliente = cliente.nombre
-    
-    saldo_formateado_pesos = formatear(cuenta.saldo)
-    saldo_formateado_dolar= formatear(cuenta.saldo_dolar or 0)
-    
-    visa_credito_disponible = "0,00"
-    visa_credito_limite = "0,00"
-    visa_debito_disponible = "0,00"
-    visa_debito_limite = "0,00"
-    master_credito_disponible = "0,00"
-    master_credito_limite = "0,00"
-    master_debito_disponible = "0,00"
-    master_debito_limite = "0,00"
-    
-    if tarjeta_v_c:
-        disponible_credito_visa = tarjeta_v_c.limite - tarjeta_v_c.consumos
-        visa_credito_disponible = formatear(disponible_credito_visa)
-        visa_credito_limite = formatear(tarjeta_v_c.limite)
-        
-    if tarjeta_v_d:
-        disponible_debito_visa = tarjeta_v_d.limite - tarjeta_v_d.consumos
-        visa_debito_disponible = formatear(disponible_debito_visa)
-        visa_debito_limite = formatear(tarjeta_v_d.limite)
-
-    if tarjeta_m_c:
-        disponible_credito_master = tarjeta_m_c.limite - tarjeta_m_c.consumos
-        master_credito_disponible = formatear(disponible_credito_master)
-        master_credito_limite = formatear(tarjeta_m_c.limite)
-        
-    if tarjeta_m_d:
-        disponible_debito_master = tarjeta_m_d.limite - tarjeta_m_d.consumos
-        master_debito_disponible = formatear(disponible_debito_master)
-        master_debito_limite = formatear(tarjeta_m_d.limite)
-    
-
-    return render_template("cliente/usuario.html", nombre=nombre_cliente, saldo_disponible=saldo_formateado_pesos,saldo_disponible_dolar=saldo_formateado_dolar,visa_credito_disponible=visa_credito_disponible,visa_credito_limite=visa_credito_limite,visa_debito_disponible=visa_debito_disponible,visa_debito_limite=visa_debito_limite,master_credito_disponible=master_credito_disponible,master_credito_limite=master_credito_limite,master_debito_disponible=master_debito_disponible,master_debito_limite=master_debito_limite,visa_credito=tarjeta_v_c,
-    visa_debito=tarjeta_v_d,
-    master_credito=tarjeta_m_c,
-    master_debito=tarjeta_m_d)
-
 
 @cliente_bp.route("/cliente/depositar_dinero", methods=["GET", "POST"])
 @cliente_required
 def depositar():
     dni = session.get("dni")
     if request.method == "POST":
-        saldo = int(request.form["saldo",0])
-        return depositar_dinero(dni, saldo)
+        saldo = int(request.form.get("saldo"))
+        return depositar_dinero(dni,saldo)
 
     return render_template("cliente/depositar_dinero.html", mensaje=None)
 
@@ -98,7 +51,6 @@ def transferir_view():
     return render_template("cliente/transferir_dinero.html", mensaje=None)
 
 
-# hacer este
 @cliente_bp.route("/cliente/solicitar_prestamo",methods=["GET","POST"])
 @cliente_required
 def solicitar_prestamo_view():
@@ -113,37 +65,10 @@ def solicitar_prestamo_view():
     return render_template("cliente/solicitar_prestamo.html",mensaje=None)
 
 
-@cliente_bp.route("/cliente/pagar_tarjeta", methods=["GET", "POST"])
-@cliente_required
-def pagar():
-    dni = session.get("dni")
-
-    if request.method == "POST":
-        tipo_pago = request.form.get("tipo_pago", "total")
-        tarjeta = request.form.get("tarjeta")
-        monto = request.form.get("monto")
-        return pagar_tarjeta(tarjeta, monto, dni, tipo_pago)
-
-    visa = Tarjeta.query.filter_by(dni=dni, marca="visa", tipo="credito").first()
-    master = Tarjeta.query.filter_by(dni=dni, marca="master", tipo="credito").first()
-
-    deuda_visa = 0
-    deuda_master = 0
-
-    if visa:
-        deuda_visa = visa.consumos
-    if master:
-        deuda_master = master.consumos
-
-    return render_template("cliente/pagar_tarjeta.html",
-        mensaje=None,deuda_visa=deuda_visa,deuda_master=deuda_master)
-
-
 @cliente_bp.route("/cliente/consumo_tarjeta", methods=["GET","POST"])
 @cliente_required
 def agregar_consumo():
     dni = session.get("dni")
-    cuenta = Tarjeta.query.filter_by(dni=dni).first()
     
     visa_c = Tarjeta.query.filter_by(dni=dni,marca="visa",tipo="credito").first()
     visa_d = Tarjeta.query.filter_by(dni=dni,marca="visa",tipo="debito").first()
@@ -153,16 +78,34 @@ def agregar_consumo():
         producto = request.form.get("producto")
         importe = float(request.form.get("importe"))
         cuotas = int(request.form.get("cuotas"))
-        tipo_tarjeta = request.form.get("tipo_tarjeta")
-        agregar_consumo_tarjeta(dni, producto, importe, cuotas, tipo_tarjeta)
+        producto_tarjeta = request.form.get("tipo_tarjeta")
+        tipo, marca = producto_tarjeta.split("_")
+        return agregar_consumo_tarjeta(dni, producto, importe, cuotas, marca,tipo)
     
     return render_template("cliente/agregar_consumo.html", visa_c=visa_c,visa_d=visa_d,master_c=master_c,master_d=master_d)
 
 
-# Cambiar a base de datos
-@cliente_bp.route("/cliente/resumen_tarjeta", methods=["GET", "POST"])
+@cliente_bp.route("/cliente/pagar_tarjeta", methods=["GET", "POST"])
 @cliente_required
-def resumen_tarjeta():
+def pagar():
+    dni = session.get("dni")
+
+    if request.method == "POST":
+        tipo_pago = request.form.get("tipo_pago", "total")
+        producto = request.form.get("tarjeta")
+        monto = request.form.get("monto")
+
+        datos = pagar_tarjeta(producto, monto, dni, tipo_pago)
+        return render_template("cliente/pagar_tarjeta.html", **datos)
+
+    datos = obtener_datos_pago_tarjeta(dni)
+    return render_template("cliente/pagar_tarjeta.html", **datos)
+
+
+# Cambiar a base de datos
+# @cliente_bp.route("/cliente/resumen_tarjeta", methods=["GET", "POST"]) 
+# @cliente_required
+# def resumen_tarjeta():
     ruta_consumos = "banco_moretti/data/consumos_tarjeta_credito.json"
     ruta_cuenta = "banco_moretti/data/cuentas_bancarias.json"
     dni = session.get("dni")

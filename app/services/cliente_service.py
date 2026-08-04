@@ -9,13 +9,58 @@ from utils.helpers import *
 from flask import render_template
 from database import db
 
+def dashboard_cliente(dni):
+    cliente = Cliente.query.filter_by(dni=dni).first()
+    cuenta = Cuenta.query.filter_by(dni=dni).first()
+    caja_ahorro = Cuenta.query.filter_by(dni=dni, tipo_cuenta="Caja de Ahorro").first()
+    caja_ahorro_dolar = Cuenta.query.filter_by(dni=dni, tipo_cuenta="Caja de Ahorro Dolares").first()
+    tarjeta_v_c = Tarjeta.query.filter_by(dni=dni, marca="visa", tipo="credito").first()
+    tarjeta_v_d = Tarjeta.query.filter_by(dni=dni, marca="visa", tipo="debito").first()
+    tarjeta_m_c = Tarjeta.query.filter_by(dni=dni, marca="master", tipo="credito").first()
+    tarjeta_m_d = Tarjeta.query.filter_by(dni=dni, marca="master", tipo="debito").first()
+    
+    nombre_cliente = cliente.nombre
+    
+    if not cuenta:
+        return {"mensaje": "⚠️ Todavia no posee una cuenta. Contactese a nuestro centro de atencion al cliente 0810-000-3100"}
+        
+    saldo_formateado_pesos = formatear(cuenta.saldo)
+    saldo_formateado_dolar= formatear(cuenta.saldo_dolar or 0)
+    
+    visa_credito_disponible = visa_credito_limite = "0,00"
+    visa_debito_disponible = visa_debito_limite = "0,00"
+    master_credito_disponible = master_credito_limite = "0,00"
+    master_debito_disponible = master_debito_limite = "0,00"
+    
+    if tarjeta_v_c:
+        disponible_credito_visa = tarjeta_v_c.limite - tarjeta_v_c.consumos
+        visa_credito_disponible = formatear(disponible_credito_visa)
+        visa_credito_limite = formatear(tarjeta_v_c.limite)
+        
+    if tarjeta_v_d:
+        disponible_debito_visa = tarjeta_v_d.limite - tarjeta_v_d.consumos
+        visa_debito_disponible = formatear(disponible_debito_visa)
+        visa_debito_limite = formatear(tarjeta_v_d.limite)
 
-def depositar_dinero(dni, saldo):
+    if tarjeta_m_c:
+        disponible_credito_master = tarjeta_m_c.limite - tarjeta_m_c.consumos
+        master_credito_disponible = formatear(disponible_credito_master)
+        master_credito_limite = formatear(tarjeta_m_c.limite)
+        
+    if tarjeta_m_d:
+        disponible_debito_master = tarjeta_m_d.limite - tarjeta_m_d.consumos
+        master_debito_disponible = formatear(disponible_debito_master)
+        master_debito_limite = formatear(tarjeta_m_d.limite)
+
+    return {"nombre":nombre_cliente,"cuenta":cuenta, "caja_ahorro":caja_ahorro,"caja_ahorro_dolar":caja_ahorro_dolar,"saldo_disponible":saldo_formateado_pesos,"saldo_disponible_dolar":saldo_formateado_dolar,"visa_credito_disponible":visa_credito_disponible,"visa_credito_limite":visa_credito_limite,"visa_debito_disponible":visa_debito_disponible,"visa_debito_limite":visa_debito_limite,"master_credito_disponible":master_credito_disponible,"master_credito_limite":master_credito_limite,"master_debito_disponible":master_debito_disponible,"master_debito_limite":master_debito_limite,"visa_credito":tarjeta_v_c,"visa_debito":tarjeta_v_d,"master_credito":tarjeta_m_c,"master_debito":tarjeta_m_d}
+        
+
+def depositar_dinero(dni,saldo):
     try:
         cuenta = Cuenta.query.filter_by(dni=dni).first()
         
         if not cuenta:
-            return render_template("cliente/depositar_dinero.html", mensaje="⚠️ El cliente no existe.")
+            return render_template("cliente/depositar_dinero.html", mensaje="⚠️ El cliente no posee una cuenta.")
         
         if saldo <= 0:
             return render_template("cliente/depositar_dinero.html", mensaje="❌ Tiene que ser mayor que 0.")
@@ -25,7 +70,7 @@ def depositar_dinero(dni, saldo):
         cuenta.saldo += saldo
         
         nuevo_movimiento = Movimiento(
-            dni=dni,
+            dni=cuenta.dni,
             tipo="Deposito",
             detalle="Deposito de dinero en cuenta",
             fecha=fecha_hoy,
@@ -202,112 +247,151 @@ def solicitar_prestamo(dni,monto,destino,plazo):
         return render_template("cliente/solicitar_prestamo.html", mensaje=f"❌ Error inesperado: {str(e)}")
 
 
-def agregar_consumo_tarjeta(dni,producto, importe, cuotas, tipo_tarjeta):
+def agregar_consumo_tarjeta(dni, producto, importe, cuotas, marca, tipo):
     try:
-    
-        tarjeta = Tarjeta.query.filter_by(dni=dni,tipo=tipo_tarjeta).first()
-        
-        if tarjeta is None:
-            return render_template("cliente/agregar_consumo.html", mensaje=f"❌ No tienes activa la tarjeta")
+        tarjeta = Tarjeta.query.filter_by(dni=dni,marca=marca,tipo=tipo).first()
+
+        if not tarjeta:
+            return render_template("cliente/agregar_consumo.html",mensaje="❌ No tienes activa esa tarjeta.")
 
         if importe <= 0:
-            return render_template("cliente/agregar_consumo.html", mensaje="❌ El importe debe ser mayor a cero.")
+            return render_template("cliente/agregar_consumo.html",mensaje="❌ El importe debe ser mayor a cero.")
 
         intereses = 0
+
         if cuotas == 3:
             intereses = importe * 0.10
         elif cuotas == 6:
             intereses = importe * 0.20
-        elif cuotas == 9:
+        elif cuotas == 12:
             intereses = importe * 0.30
 
         importe_final = importe + intereses
-        importe_cuotas = importe_final / cuotas
 
+        if tarjeta.consumos + importe_final > tarjeta.limite:
+            return render_template("cliente/agregar_consumo.html",mensaje="❌ No posee límite disponible.")
+
+        importe_cuota = importe_final / cuotas
         tarjeta.consumos += importe_final
-
         ahora = datetime.now()
-        periodo_actual = ahora.strftime("%Y-%m") 
-        fecha_formateada = ahora.strftime("%d/%m/%Y")
-        
+
         nuevo_consumo = CompraTarjeta(
             dni=dni,
-            tarjeta_id= tarjeta.id,
-            producto= producto,
-            importe= round(importe_final, 2),
-            importe_cuota= round(importe_cuotas, 2),
-            cuotas_totales= cuotas,
-            cuota_actual= 1,
-            fecha= fecha_formateada,
-            periodo= periodo_actual
+            tarjeta_id=tarjeta.id,
+            producto=producto,
+            importe=round(importe_final, 2),
+            importe_cuota=round(importe_cuota, 2),
+            cuotas_totales=cuotas,
+            cuota_actual=1,
+            fecha=ahora.strftime("%d/%m/%Y"),
+            periodo=ahora.strftime("%Y-%m")
         )
-        
+
         db.session.add(nuevo_consumo)
         db.session.commit()
-        return render_template("cliente/consumo_tarjeta.html", mensaje="✅ Compra realizada con exito.")
-        
+
+        return render_template("cliente/agregar_consumo.html",mensaje="✅ Compra realizada con éxito.")
+    
     except Exception as e:
         db.session.rollback()
-        return render_template("cliente/consumo_tarjeta.html", mensaje=f"❌ Error inesperado: {str(e)}")
+        return render_template("cliente/agregar_consumo.html",mensaje=f"❌ Error inesperado: {str(e)}")   
+
+
+def obtener_datos_pago_tarjeta(dni):
+    visa = Tarjeta.query.filter_by(dni=dni, marca="visa", tipo="credito").first()
+    master = Tarjeta.query.filter_by(dni=dni, marca="master", tipo="credito").first()
+
+    deuda_visa = 0
+    deuda_master = 0
+
+    if visa:
+        deuda_visa = visa.consumos
+
+    if master:
+        deuda_master = master.consumos
+
+    return {"mensaje": None,"deuda_visa": deuda_visa,"deuda_master": deuda_master}
     
-
-def pagar_tarjeta(marca, monto, dni, tipo_pago):
+    
+def pagar_tarjeta(producto, monto, dni, tipo_pago):
     try:
-        cuenta = Cuenta.query.filter_by(dni=dni).first()
-        tarjeta = Tarjeta.query.filter_by(dni=dni, tipo=marca).first()
+        tipo, marca = producto.split("_")
 
-        if not tarjeta or not tipo_pago:
-            return render_template("cliente/pagar_tarjeta.html", mensaje="⚠️ Debes seleccionar tarjeta y tipo de pago.")
+        cuenta = Cuenta.query.filter_by(dni=dni).first()
+        tarjeta = Tarjeta.query.filter_by(dni=dni, marca=marca, tipo=tipo).first()
+
+        datos = obtener_datos_pago_tarjeta(dni)
+
+        if not tarjeta:
+            datos["mensaje"] = "⚠️ No posee esa tarjeta."
+            return datos
 
         if tarjeta.consumos <= 0:
-            return render_template("cliente/pagar_tarjeta.html", mensaje="⚠️ No tiene consumos hechos")
+            datos["mensaje"] = "⚠️ No tiene consumos realizados."
+            return datos
 
-        tipo_visa = "Pago Tarjeta Visa Credito"
-        tipo_master = "Pago Tarjeta Master Credito"
-        detalle_total = "Pago Total"
-        detalle_parcial = "Pago Parcial"
-        fecha = datetime.now().strftime("%d-%m-%y  %H:%M")
         deuda = tarjeta.consumos
-        
-        if marca == "visa":
-            tipo_mov = tipo_visa
-        else:
-            tipo_mov = tipo_master
 
         if tipo_pago == "total":
+
             if cuenta.saldo < deuda:
-                return render_template("cliente/pagar_tarjeta.html", mensaje="❌ No dispone de saldo suficiente.")
+                datos["mensaje"] = "❌ No dispone de saldo suficiente."
+                return datos
+
             cuenta.saldo -= deuda
             tarjeta.consumos = 0
-            detalle = detalle_total
+
+            detalle = "Pago Total"
             monto_mov = deuda
-        else:
+
+        if tipo_pago == "parcial":
+
             monto = float(monto)
+
             if monto > deuda:
-                return render_template("cliente/pagar_tarjeta.html", mensaje="❌ No se puede pagar más del consumo actual.")
+                datos["mensaje"] = "❌ No se puede pagar más que la deuda."
+                return datos
+
             if cuenta.saldo < monto:
-                return render_template("cliente/pagar_tarjeta.html", mensaje="❌ No dispone de saldo suficiente.")
+                datos["mensaje"] = "❌ No dispone de saldo suficiente."
+                return datos
+
             cuenta.saldo -= monto
             tarjeta.consumos -= monto
-            detalle = detalle_parcial
+
+            detalle = "Pago Parcial"
             monto_mov = monto
 
+        if marca == "visa":
+            tipo_mov = "Pago Tarjeta Visa Credito"
+        else:
+            tipo_mov = "Pago Tarjeta Master Credito"
+
         nuevo_pago = Movimiento(
-            dni=dni, 
-            tipo=tipo_mov, 
-            detalle=detalle, 
-            fecha=fecha, 
-            monto=monto_mov * -1
+            dni=dni,
+            tipo=tipo_mov,
+            detalle=detalle,
+            fecha=datetime.now().strftime("%d-%m-%y %H:%M"),
+            monto=-monto_mov
         )
+
         db.session.add(nuevo_pago)
         db.session.commit()
-        return render_template("cliente/pagar_tarjeta.html", mensaje=f"✅ Pago de tarjeta {marca.upper()} realizado con éxito.")
+
+        datos = obtener_datos_pago_tarjeta(dni)
+        datos["mensaje"] = f"✅ Pago de tarjeta {marca.upper()} realizado con éxito."
+
+        return datos
 
     except Exception as e:
         db.session.rollback()
-        return render_template("cliente/pagar_tarjeta.html", mensaje=f"❌ Error inesperado: {str(e)}")
 
+        datos = obtener_datos_pago_tarjeta(dni)
+        datos["mensaje"] = f"❌ Error inesperado: {str(e)}"
 
+        return datos
+    
+    
 def obtener_transferencias_cliente(dni):
     transferencias_finales = []
     enviadas = Transferencia.query.filter_by(dni_origen=dni).all()
