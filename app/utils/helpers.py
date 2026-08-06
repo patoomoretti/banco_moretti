@@ -1,10 +1,9 @@
 from flask import Flask, render_template, session, redirect, url_for
-from models.movimientos import Movimiento
-from models.usuarios import Usuario
-from models.cliente import Cliente
-from models.empleado import Empleado
-import json
-from database import db
+from app.models.movimientos import Movimiento
+from app.models.usuarios import Usuario
+from app.models.cliente import Cliente
+from app.models.empleado import Empleado
+from app.database import db
 
 
 def registrar_cuenta(dni, pin):

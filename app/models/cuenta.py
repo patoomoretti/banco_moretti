@@ -1,4 +1,4 @@
-from database import db
+from app.database import db
 
 class Cuenta(db.Model):
     __tablename__ = "cuentas"

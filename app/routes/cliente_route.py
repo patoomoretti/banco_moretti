@@ -1,10 +1,10 @@
 from flask import Blueprint, render_template, request, redirect, session,flash
-from services.cliente_service import *
-from models.cliente import Cliente
-from models.cuenta import Cuenta
-from models.tarjetas import Tarjeta
-from utils.helpers import formatear
-from utils.decorators import login_required,cliente_required
+from app.services.cliente_service import *
+from app.models.cliente import Cliente
+from app.models.cuenta import Cuenta
+from app.models.tarjetas import Tarjeta
+from app.utils.helpers import formatear
+from app.utils.decorators import login_required,cliente_required
 
 cliente_bp = Blueprint("cliente", __name__)
 

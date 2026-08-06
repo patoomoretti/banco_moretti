@@ -1,18 +1,14 @@
 from flask import Flask, render_template, request, redirect,session
-from utils.helpers import *
-from routes.cliente_route import cliente_bp
-from routes.empleado_route import empleado_bp
-from routes.auth_route import auth_bp
+from app.utils.helpers import *
+from app.routes.cliente_route import cliente_bp
+from app.routes.empleado_route import empleado_bp
+from app.routes.auth_route import auth_bp
 from dotenv import load_dotenv
 # Base de datos
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 # --------
-from database import db
-from models.usuarios import Usuario
-from models.cliente import Cliente
-from models.cuenta import Cuenta
-from models.tarjetas import Tarjeta
+from app.database import db
 import os
 
 

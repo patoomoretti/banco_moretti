@@ -1,12 +1,12 @@
-from models.cliente import Cliente
-from models.cuenta import Cuenta
-from models.tarjetas import *
-from models.prestamo import Prestamo
-from utils.helpers import *
+from app.models.cliente import Cliente
+from app.models.cuenta import Cuenta
+from app.models.tarjetas import *
+from app.models.prestamo import Prestamo
+from app.utils.helpers import *
 from flask import render_template
 from datetime import datetime
 import random
-from database import db
+from app.database import db
 
 def obtener_dashboard():
     clientes = Cliente.query.all()

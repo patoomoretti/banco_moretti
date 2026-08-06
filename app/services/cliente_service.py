@@ -1,13 +1,13 @@
-from models.transferencia import Transferencia
-from models.movimientos import Movimiento
-from models.cuenta import Cuenta
-from models.tarjetas import Tarjeta
-from models.compra_tarjeta import CompraTarjeta
-from models.prestamo import Prestamo
+from app.models.transferencia import Transferencia
+from app.models.movimientos import Movimiento
+from app.models.cuenta import Cuenta
+from app.models.tarjetas import Tarjeta
+from app.models.compra_tarjeta import CompraTarjeta
+from app.models.prestamo import Prestamo
 from datetime import datetime
-from utils.helpers import *
+from app.utils.helpers import *
 from flask import render_template
-from database import db
+from app.database import db
 
 def dashboard_cliente(dni):
     cliente = Cliente.query.filter_by(dni=dni).first()

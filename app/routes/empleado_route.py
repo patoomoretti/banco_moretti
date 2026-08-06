@@ -1,8 +1,8 @@
 from flask import Blueprint, render_template,redirect,session,url_for,request
-from services.banco_service import * 
-from utils.helpers import *
+from app.services.banco_service import * 
+from app.utils.helpers import *
 from datetime import datetime
-from utils.decorators import login_required,empleado_required 
+from app.utils.decorators import login_required,empleado_required 
 
 empleado_bp = Blueprint("empleado", __name__)
 

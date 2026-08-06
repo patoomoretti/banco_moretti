@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, request, redirect, session
-from utils.helpers import *
-from models.usuarios import Usuario
+from app.utils.helpers import *
+from app.models.usuarios import Usuario
 
 auth_bp = Blueprint("auth", __name__)
 
