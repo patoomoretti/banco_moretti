@@ -102,30 +102,28 @@ def pagar():
     return render_template("cliente/pagar_tarjeta.html", **datos)
 
 
-# Cambiar a base de datos
-# @cliente_bp.route("/cliente/resumen_tarjeta", methods=["GET", "POST"]) 
-# @cliente_required
-# def resumen_tarjeta():
-    ruta_consumos = "banco_moretti/data/consumos_tarjeta_credito.json"
-    ruta_cuenta = "banco_moretti/data/cuentas_bancarias.json"
+@cliente_bp.route("/cliente/denuncia_robo_extravio")
+@cliente_required
+def denuncia_robo_extravio_view():
+    dni = session.get("dni")
+
+    return render_template("cliente/denuncia_robo_extravio.html")
+
+
+@cliente_bp.route("/cliente/aumento_limite")
+@cliente_required
+def solicitar_aumento_limite_view():
+    dni = session.get("dni")
+
+    return render_template("cliente/aumento_limite_tarjeta.html")
+
+
+@cliente_bp.route("/cliente/solicitud_caja_dolares")
+@cliente_required
+def solicitud_caja_dolares_view():
     dni = session.get("dni")
     
-    periodos_disponibles = obtener_periodos_disponibles()
-    cuenta, indice = buscar_dni(dni, ruta_cuenta)
-
-    visa_c = cuenta.get("tarjeta_credito_visa")
-    visa_d = cuenta.get("tarjeta_debito_visa") 
-    master_c = cuenta.get("tarjeta_credito_master") 
-    master_d = cuenta.get("tarjeta_debito_master")
-
-    resultado = None
-    if request.method == "POST":
-        tarjeta = request.form.get("tarjeta_id")
-        periodo = request.form.get("periodo")
-        resultado = generar_resumen(dni, ruta_consumos, tarjeta, periodo)
-
-    return render_template("cliente/resumen.html",periodos=periodos_disponibles,resultado=resultado,visa_c=visa_c, visa_d=visa_d,master_c=master_c, master_d=master_d)
-    
+    return render_template("cliente/solicitud_caja_dolares.html")
 
 @cliente_bp.route("/cliente/transferencias")
 @cliente_required
