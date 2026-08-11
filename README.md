@@ -6,7 +6,7 @@ Proyecto personal de práctica. La idea es simular el funcionamiento de una enti
 
 ## 🛠️ Tecnologías
 
-- Python 3.12
+- Python 3.14
 - Flask
 - SQLAlchemy + Flask-Migrate (Alembic)
 - Jinja2
@@ -57,7 +57,7 @@ flask db upgrade
 ### 4. Correr la app
 
 ```bash
-python app.py
+flask --app app.app run
 ```
 
 Disponible en `http://localhost:5000`.
