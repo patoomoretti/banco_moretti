@@ -9,6 +9,18 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 # --------
 from app.database import db
+from app.models.usuarios import Usuario
+from app.models.cliente import Cliente
+from app.models.cuenta import Cuenta
+from app.models.tarjetas import Tarjeta
+from app.models.denuncia_tarjeta import DenunciaTarjeta
+from app.models.compra_tarjeta import CompraTarjeta
+from app.models.empleado import Empleado
+from app.models.extraccion_deposito import ExtraccionDeposito
+from app.models.movimientos import Movimiento
+from app.models.pago_prestamo import PagoPrestamo
+from app.models.prestamo import Prestamo
+from app.models.transferencia import Transferencia
 import os
 
 
