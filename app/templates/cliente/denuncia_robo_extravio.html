@@ -1,9 +1,97 @@
 {% extends "base.html" %}
+{% block title %}Denunciar Tarjeta - Banco Moretti{% endblock %}
 
 {% block content %}
 
+<div class="main-layout__content">
 
+<header class="content-page-header">
+    <h2 class="content-page-title">Seguridad</h2>
+    <p class="content-page-subtitle">Denunciá una tarjeta por robo o extravío</p>
+</header>
 
+<section class="universal-form-full">
+    <div class="universal-form__card-stretched">
 
+        <div class="form-card-header">
+            <i class="fa-solid fa-credit-card form-card-icon"></i>
+            <h3 class="universal-form__title">Denunciar Tarjeta</h3>
+        </div>
 
+        {% if mensaje %}
+            <div class="form-alert-pro">{{ mensaje }}</div>
+        {% endif %}
+
+        <form method="POST" class="form-layout-pro">
+
+            <div class="form-field-group">
+                <label class="form-field-label">Elegir tarjeta</label>
+
+                <select class="input-pro-field select-pro" name="tarjeta_id" required>
+                    <option value="" disabled selected>
+                        Seleccioná una tarjeta
+                    </option>
+
+                    {% for tarjeta in tarjetas %}
+                        <option value="{{ tarjeta.id }}">
+                            {{ tarjeta.tipo }} ****{{ tarjeta.numero[-4:] }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-field-group">
+                <label class="form-field-label">Motivo de la denuncia</label>
+
+                <div class="radio-group-pro">
+
+                    <label class="radio-option">
+                        <input type="radio" name="motivo" value="robo" required>
+                        <span class="radio-label">Robo</span>
+                    </label>
+
+                    <label class="radio-option">
+                        <input type="radio" name="motivo" value="extravio" required>
+                        <span class="radio-label">Extravío</span>
+                    </label>
+
+                </div>
+            </div>
+
+            <div class="form-field-group">
+                <label class="form-field-label">
+                    Fecha del robo o extravío
+                </label>
+
+                <input type="date" name="fecha" class="input-pro-field" required>
+            </div>
+
+            <div class="info-box-pro">
+                <div class="info-box-content">
+                    <span class="info-box-label">
+                        Importante
+                    </span>
+                    <span class="form-field-help">
+                        Al realizar la denuncia, la tarjeta será bloqueada
+                        para evitar operaciones no autorizadas.
+                    </span>
+                </div>
+            </div>
+
+            <div class="form-actions-pro">
+                <button type="submit" class="btn-pro-submit">
+                    <span>Confirmar denuncia</span>
+                    <i class="fa-solid fa-shield-check"></i>
+                </button>
+
+                <a href="/cliente/inicio" class="btn-link-back">
+                    Volver
+                </a>
+            </div>
+
+        </form>
+    </div>
+</section>
+
+</div>
 {% endblock %}
